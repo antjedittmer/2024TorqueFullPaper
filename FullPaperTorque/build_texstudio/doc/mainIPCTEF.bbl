@@ -1,0 +1,87 @@
+\providecommand{\newblock}{}
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{{\tt #1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\providecommand{\eprint}[2][]{\url{#2}}
+% Bibliography created with iopart-num v2.0
+% /biblio/bibtex/contrib/iopart-num
+
+\bibitem{hoffmann2018load}
+Hoffmann A and Wei{\ss} F 2016 {\em Journal of Physics: Conference Series\/}
+  vol 753 (IOP Publishing) p 052020
+
+\bibitem{selvam2009feedback}
+Selvam K, Kanev S, van Wingerden J~W, van Engelen T and Verhaegen M 2009 {\em
+  International Journal of Robust and Nonlinear Control: IFAC-Affiliated
+  Journal\/} {\bf 19} 72--91
+
+\bibitem{petrovic2021mpc}
+Petrovi{\'c} V, Jelavi{\'c} M and Baoti{\'c} M 2021 {\em Wind Energy\/} {\bf
+  24} 54--68
+
+\bibitem{ossmann2021field}
+Ossmann D, Seiler P, Milliren C and Danker A 2021 {\em Renewable Energy\/} {\bf
+  170} 1245--1256
+
+\bibitem{bossanyi2012advanced}
+Bossanyi E, Savini B, Iribas M, Hau M, Fischer B, Schlipf D, van Engelen T,
+  Rossetti M and Carcangiu C 2012 {\em Wind Energy\/} {\bf 15} 119--145
+
+\bibitem{zhang2015parameter}
+Zhang M, Tan B and Xu J 2015 {\em Renewable Energy\/} {\bf 77} 217--226
+
+\bibitem{bergami2017highfidelity}
+Bergami L and Hansen M~H 2017 {\em Wind Energy\/} {\bf 20} 431--447
+
+\bibitem{wilson2009combined}
+Wilson D~G, Berg D~E, Resor B~R, Barone M~F and Berg J~C 2009 {Combined
+  Individual Pitch Control and Active Aerodynamic Load Controller Investigation
+  for the 5MW UPWIND Turbine.} Tech. rep. Sandia National Lab.(SNL-NM),
+  Albuquerque, NM (United States)
+
+\bibitem{henriksen2013model}
+Henriksen L~C, Bergami L and Andersen P~B 2013 {\em European Wind Energy
+  Conference \& Exhibition 2013\/} (European Wind Energy Association (EWEA))
+
+\bibitem{he2018combined}
+He K, Qi L, Zheng L and Chen Y 2018 {\em Energies\/} {\bf 11} 2519
+
+\bibitem{osterwinter2019load1}
+Osterwinter B 2023 {Kombinierte individuelle Blatt- und
+  Hinterkantenklappenregelung zur Lastminimierung bei Windkraftanlagen} Tech.
+  rep. German Aerospace Center (DLR), Brunswick, Germany
+
+\bibitem{bonnie_jonkman_openfastopenfast_2022}
+{OpenFAST}/openfast: v3.2.1 \urlprefix\url{https://zenodo.org/records/6949650}
+
+\bibitem{jonkman2009definition}
+Jonkman J, Butterfield S, Musial W and Scott G 2009 {Definition of a 5MW
+  Reference Wind Turbine for Offshore System Development} Tech. rep. National
+  Renewable Energy Lab.(NREL), Golden, CO (United States)
+
+\bibitem{drela1989xfoil}
+Drela M 1989 {\em Low Reynolds Number Aerodynamics: Proceedings of the
+  Conference Notre Dame, Indiana, USA, 5--7 June 1989\/} (Springer) pp 1--12
+
+\bibitem{mulders2020wind}
+Mulders S, Zaaijer M, Bos R and van Wingerden J 2020 {\em Journal of Physics:
+  Conference Series\/} vol 1452
+
+\bibitem{ossmann2017load}
+Ossmann D, Theis J and Seiler P 2017 {\em Wind Energy\/} {\bf 20} 1771--1786
+
+\bibitem{dittmer2021velocity}
+Dittmer A, Sharan B and Werner H 2021 {\em 2021 European Control Conference
+  (ECC)\/} (IEEE) pp 1544--1549
+
+\bibitem{GitRepoCodeAALC}
+Dittmer A and Osterwinter B 2024 Code for paper 'combined ipc and tefc for load
+  reduction of wind turbines'
+  \url{https://github.com/antjedittmer/Combined-IPC-TEFC-for-Load-Reduction-of-Wind-Turbines}
+
+\bibitem{gupta2022effect}
+Gupta A, Rotea M~A, Chetan M, Sakib M~S and Griffith D~T 2022 {\em Journal of
+  Physics: Conference Series\/} vol 2265 (IOP Publishing) p 032093
+
+\end{thebibliography}

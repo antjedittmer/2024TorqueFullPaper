@@ -1,0 +1,39 @@
+ \subsection{Multiblade coordinate transformation}
+MBC enables the conversion of dynamic loads from the rotating blade coordinate system, defined by the azimuth angle $\Psi$, to a fixed tower coordinate system. Specifically, load components in the 1P frequency range are transformed via the MBC to quasi-static loads. Hence, MBC allows for a more accurate assessment of the loads acting on the turbine tower and other non-rotating components. Applying MBC to convert the rotating blade root flap moments into a fixed coordinate system for a three-bladed wind turbine results in the matrix notation %Therefore, MBC facilitates an optimal calculation of the reference control signal.
+\begin{equation} \label{eq:MBC}
+    \left[ \begin{array}{c}
+        M_0\\
+        M_c\\
+        M_s
+    \end{array} \right] = \frac{2}{3}
+    \left[ \begin{array}{ccc}
+        1/2 & 1/2 & 1/2\\
+        \cos(\Psi) & \cos(\Psi + \frac{2\pi}{3}) & \cos(\Psi + \frac{4\pi}{3})\\
+        \sin(\Psi) & \sin(\Psi + \frac{2\pi}{3}) & \sin(\Psi + \frac{4\pi}{3})
+    \end{array} \right]
+    \left[ \begin{array}{c}
+        M_{yb1}\\
+        M_{yb2}\\
+        M_{yb3}
+    \end{array} \right], 
+\end{equation}
+with  $M_{ybi}$ as the flapwise blade root moment of the i$^{\text{th}}$ blade as inputs and the moments in the non-rotating system as outputs, with these moments being the symmetric load moment $M_0$, pitch moment $M_c$ and yaw moment $M_s$. The pitch and yaw moments are used to calculate two cyclic control signals $q_c$ and $q_s$, i.e., $\beta_c$ and $\beta_s$ for IPC, and $\eta_c$ and $\eta_s$ for IFC. The control signal $q_i$ of the i$^{\text{th}}$ blade is calculated via the second and third columns of the inverse MBC transformation %i.e. the inverse of the matrix from equation~(\ref{eq:MBC}) %, is then used to calculate 
+\begin{equation} \label{eq:inverseMBC}
+    \left[ \begin{array}{c}
+        q_1\\
+        q_2\\
+        q_3
+    \end{array} \right] = 
+    \underbrace{\left[ \begin{array}{ccc}
+            \cos(\Psi) &  \sin(\Psi)\\
+            \cos(\Psi + \frac{2\pi}{3}) &  \sin(\Psi + \frac{2\pi}{3})\\
+            \cos(\Psi + \frac{4\pi}{3}) &  \sin(\Psi + \frac{4\pi}{3})
+        \end{array} \right]}_{V_{\Psi}}
+    \left[ \begin{array}{c}
+        q_c\\
+        q_s
+    \end{array} \right],
+\end{equation}
+where the signal $q_i$ denotes $\beta_{i,\text{IPC}}$ and $\eta_{i,\text{ref}}$ in IPC and IFC, for the i$^{\text{th}}$ blade or flap, respectively. Note that the transpose of the matrix $V_{\Psi}$ from equation~(\ref{eq:inverseMBC}), multiplied by $2/3$, is equal to the last two rows of the MBC matrix, see also \cite{ossmann2017load}. In the context of this study, and as is common in related literature, see e.g.~\cite{he2018combined}, the pitch and yaw moments $M_c$ and $M_s$ are controlled via $q_c$ and $q_s$ independently, i.e., any remaining coupling following the MBC transformation between $q_c$ and $M_s$ as well as $q_s$ and $M_c$ is neglected. As the wind turbine dynamics can be modeled as a linear time-invariant (LTI) system after transforming rotor blade dynamics into a fixed coordinate system, using MBC from equation~(\ref{eq:MBC}), a simple, intuitive control approach is adopted. Four separate Single-Input-Single-Output (SISO) controllers, two for IPC and IFC, respectively, are designed to reduce the transformed moments $M_c$ and $M_s$. Note that the moment $M_0$, corresponding to the rotor-induced drive shaft torque and influencing generator speed and power, is controlled separately by the baseline power controller and is not used in the AALC controls. 
+The system is now over-actuated, i.e., two moments, $M_c$ and $M_s$, need to be mitigated, but four control inputs, $\eta_c$, $\eta_s$, $\beta_c$, and $\beta_s$, are available, offers the possibility of a frequency separation. To achieve this frequency separation of individual pitch control and individual flap control inverse notch filters are implemented in the AALC controller. The 1P loads in the frequency spectrum of the blade root bending moments are addressed with the IPC control loop. The 2P loads are addressed with the trailing-edge flap controller making use of the fast flap dynamics. %Details are elaborated below.
+% Using the inverse MBC transformation as given in equation (\ref{eq:inverseMBC}) the reference signals for the individual pitch and the individual flap angle of each blade are calculated.

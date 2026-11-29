@@ -1,0 +1,52 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: ..\\build_texstudio\\doc\\mainIPCTEF.aux
+Reallocating 'name_of_file' (item size: 1) to 11 items.
+The style file: iopart-num.bst
+Reallocating 'name_of_file' (item size: 1) to 13 items.
+Database file #1: myLiterature.bib
+Warning--I didn't find a database entry for "gasch2011wind"
+Reallocating 'wiz_functions' (item size: 4) to 6000 items.
+Warning--can't use both volume and number fields in gupta2022effect
+You've used 19 entries,
+            3012 wiz_defined-function locations,
+            715 strings with 8248 characters,
+and the built_in function-call counts, 16125 in all, are:
+= -- 1790
+> -- 224
+< -- 7
++ -- 106
+- -- 79
+* -- 1058
+:= -- 1687
+add.period$ -- 0
+call.type$ -- 19
+change.case$ -- 8
+chr.to.int$ -- 0
+cite$ -- 20
+duplicate$ -- 1529
+empty$ -- 1578
+format.name$ -- 79
+if$ -- 3746
+int.to.chr$ -- 0
+int.to.str$ -- 19
+missing$ -- 212
+newline$ -- 67
+num.names$ -- 18
+pop$ -- 443
+preamble$ -- 1
+purify$ -- 0
+quote$ -- 0
+skip$ -- 224
+stack$ -- 0
+substring$ -- 2359
+swap$ -- 477
+text.length$ -- 7
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 0
+warning$ -- 1
+while$ -- 178
+width$ -- 21
+write$ -- 168
+(There were 2 warnings)

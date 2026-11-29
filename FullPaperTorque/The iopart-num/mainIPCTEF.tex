@@ -1,0 +1,267 @@
+\documentclass[a4paper]{jpconf}
+\usepackage{graphicx}
+\usepackage{amsmath}
+
+\begin{document}
+    \title{Combined Individual Pitch and Flap Control for Load Reduction of Wind Turbines}
+    
+    \author{Antje Dittmer$^1$, Bernhard Osterwinter$^2$, Daniel Ossmann$^2$}
+    
+    \address{$^1$ German Aerospace Center (DLR), Institute of Flight Systems, Lilienthalplatz 7, 38108 Brunswick, Germany}
+    \address{$^2$ Munich University of Applied Sciences HM, Department of Mechanical, Automotive and Aeronautical Engineering, Lothstr. 64, 80335 Munich, Germany}
+    
+    \ead{antje.dittmer@dlr.de, daniel.ossmann@hm.edu} %osterwinter4@gmail.com,
+    
+    \begin{abstract}
+        In this paper individual pitch control is combined with trailing-edge flap (TEF) control, both designed as multi-loop proportional-integral-derivative (PID) controllers, to significantly reduce blade damage equivalent loads. OpenFAST NREL 5MW aerodynamics are enhanced with dedicated aerodynamic polars of TEF blade elements. The NREL 5MW model, including the TEF extension, is incorporated into Simulink, and PID controller parameters are optimized in a closed-loop optimization setup. The DEL decrease is confirmed via an extensive simulation campaign using the non-linear wind turbine simulation environment.
+    \end{abstract}
+    
+    \section{Introduction}
+    Active aerodynamic load control (AALC) of wind turbines has been a very active area of research in the last two decades, as turbine size and damage equivalent loads (DEL) acting on blades and towers increase. Individual pitch control (IPC) has been applied in various studies to enable blade root moment reduction: Promising simulation results exist with different control algorithms, e.g., proportional-integral-derivative (PID) \cite{hoffmann2018load}, linear quadratic Gaussian (LQG) \cite{selvam2009feedback}, and model predictive (MPC) control \cite{petrovic2021mpc}. Field tests confirm the potential of IPC, see \cite{ossmann2021field} and \cite{bossanyi2012advanced}. Recently, trailing-edge flaps (TEF) for wind turbines have been suggested for blade root load reductions in \cite{zhang2015parameter} and \cite{bergami2017highfidelity}. As TEF add an additional degree of freedom to the wind turbines' actuation, there are also studies combining the two methods: In \cite{wilson2009combined}, the standard deviation of blade root flapwise bending moments is reduced up to 32\% for two wind test cases with   turbulence class A, at 16\,m/s and 20\,m/s mean wind speed. Turbulence class A at 18\,m/s mean wind speed is used in \cite{henriksen2013model} to investigate the trade-off between load reduction and actuator activity. In \cite{he2018combined}, the blade root flapwise moments and blade tip out-of-plane deflection are both reduced by over 50\%, while also decreasing tower moments for a wind test case of turbulence class B at 20\,m/s. This work, summarizing results from \cite{osterwinter2019load1}, extends the scope of previous solutions by optimizing the combined individual pitch and trailing-edge control strategy for the whole region~III operation of a wind turbine by incorporating nine different wind speeds, ranging from 12\,m/s to 25\,m/s for turbulence class A. We confirm that AALC does not reduce power output - i.e., the same power is obtained at reduced DEL. The required additional actuator power due to IPC is investigated, as in \cite{henriksen2013model}. We generate a sufficient number of verification wind data sets, nine for turbulence class A, each with a different seed, and nine for turbulence class B, to confirm the applicability of our AALC design.  %International Electrotechnical Commission (IEC)
+    
+    \section{Simulation Model} %bonnie_jonkman_openfastopenfast_2022 OpenFAST2023
+    The National Renewable Energy Laboratory's (NREL) OpenFAST simulation software \cite{bonnie_jonkman_openfastopenfast_2022} is used to investigate the benefits of combining individual pitch and trailing-edge flap control. The NREL 5MW wind turbine model, see \cite{jonkman2009definition} for the documentation of the simulation model, is modified to implement controllable trailing-edge flaps on the rotor blades. The original NREL 5MW model without TEF serves as a reference for analyzing the aerodynamic effects of these modifications on the simulated operation of the turbine. The NREL 5MW is a variable-speed, variable-pitch controlled, upwind turbine with a hub height of 90\,m and a rotor diameter of 126\,m. It has a cut-in wind speed of 3\,m/s, a rated wind speed of 11.4\,m/s, and a cut-out wind speed of 25\,m/s. This section describes the rotor blade layout and the TEF design, including their integration into the NREL 5MW model. An overview of the baseline power controller as well as a description of open-loop verification simulation are also provided. %for generator torque and collective pitch control
+    
+    \subsection{Rotor Blade Geometry and Aerodynamics}
+    The rotor blades of the NREL 5MW turbine are defined by eight distinct cross-sectional profiles distributed along the blade length, as illustrated in Figure~\ref{subfig:TEF1}, and comprise 19 nodes, each with specific geometric profile shapes. At the root, cylindrical profiles connect to the rotor hub, accommodating high bending moments and pitch adjustments. The profiles transition from the DU series, developed at Delft University of Technology, near the root to the NACA64 profile in the outer 29\% of the blade, characterized by decreasing thickness towards the tip. %The blade's aerodynamic efficiency is further refined by varying the profile depth and orientation at each node. 
+    The blade section with trailing-edge flaps, which cover the whole NACA64 blade section, is marked in red. The flap-to-blade chord ratio amounts to 20\%. The aerodynamic model of the blade enhanced with TEF requires input data on lift, drag, and pitching moment coefficients for all profiles across various blade angles of attack and a variety of flap deflection angles. The three main factors influencing these aerodynamic properties are surface roughness, Mach number, and Reynolds numbers. The OpenFAST neglects surface roughness variations due to contaminants. The airflow is assumed to be incompressible with a Mach number of 0.25 at the blade tip. Interpolating between different polars is implemented in OpenFAST based on a user-defined parameter, by default the Reynolds number. In this work the interpolation between polars is performed based on the flap positions. As only one interpolation parameter can be defined, the Reynolds number distribution depicted in Figure~\ref{subfig:TEF1} is used for all wind speeds. Care was taken to model the distribution of Reynolds numbers along the rotor blade at this wind speed as realistically as possible. Realistic Reynolds numbers for rotor blades range from one to eight million are obtained from an OpenFAST simulation with turbulence class A at a mean wind speed of 12\,m/s. The resulting Reynolds number distribution is depicted in Figure~\ref{subfig:TEF1}. The OpenFAST aerodynamic models of the rotor blades are extended with additional airfoil polars based on this distribution.  % with the numbers obtained via an OpenFAST simulation run with a wind file from the optimization data set, with turbulence class A and the meand wind speed at 12\,m/s.
+    \begin{figure}[h]
+        \includegraphics[width=18pc]{Images/fig01_RE.eps}\hspace{2pc}%
+        \begin{minipage}[b]{15pc}\caption{\label{subfig:TEF1} Span-wise distribution of Reynolds numbers Re at wind speed $V = 12$\,m/s (from OpenFAST simulation) and blade geometry with cylinder, DU40, DU35, DU30, DU25, DU21 and NACA64 profiles with TEF location covering the NACA64 section marked in red.}
+        \end{minipage}
+    \end{figure}
+    
+    \subsection{Polar Calculation with xflr5 and XFOIL}
+    The aerodynamic coefficients of rotor blade profiles for the TEF enhanced blades are calculated using the programs xflr5 and XFOIL, see \cite{drela1989xfoil}. XFOIL uses a higher-order panel method to analyze and design airfoil profiles, incorporating variables like Reynolds number, Mach number, and a transition criterion for calculating the shift from laminar to turbulent flow. The turbulence degree of the incoming flow determines the appropriate transition criterion value, with the default value set at 9, approximating a median turbulence level as per XFOIL's documentation. For fluid properties, standard sea-level values from the International Standard Atmosphere (ISA) are used. The aerodynamic coefficients for the respective profiles are calculated based on the Reynolds numbers selected from Figure \ref{subfig:TEF1}. The coefficients generated by xflr5 and XFOIL are not directly suitable for wind turbine simulation as AeroDyn15 requires coefficients over an angle of attack range from -180\textdegree{} to +180\textdegree. Since XFOIL's panel methods yield accurate results only up to the point of flow separation, the polars are extrapolated to cover the entire required angle range. This extrapolation is performed using the AirfoilPrep preprocessor developed by NREL, applying the Viterna method for extrapolating polars, see for details e.g.~\cite{gasch2011wind}. %on Viterna's calculation process 
+    Additionally, corrections are made to account for three-dimensional flow effects caused by the rotor blade's rotation. Factors like Coriolis and centrifugal forces increase the maximum lift coefficients in the inner rotor areas. These 3D effects are corrected using functions integrated into AirfoilPrep. Figures \ref{subfig:TEF2} and \ref{subfig:TEF2a} illustrate the extrapolated and corrected lift and drag coefficients over the angle of attack for rotor blade profiles with different flap angles. Figure \ref{subfig:TEF2} shows that a positive flap deflection, i.e. the flap moves backwards with respect to the chord line of the local blade profile with an undeflected flap, leads to an increase in lift coefficients $c_l$ and hence in lift. The point of maximum lift coefficient shifts to a smaller angle of attack than with a neutral flap position. A negative flap deflection has the opposite effect. The lift coefficients are reduced and the point of maximum lift coefficient shifts to higher angles of attack. This corresponds to the expected effects of different trailing-edge flap deflections on the lift. Figure~\ref{subfig:TEF2a} visualizes the drag coefficient. The curves of the drag coefficient $c_d$ appear smooth and physically meaningful for angles of attacks above -27\textdegree. Note that there is a sudden reversal of the vertical staggering of the polars below this value. There is neither a physical explanation for this effect, nor is any discontinuity observed for the rotor profile without trailing-edge flap. It can be assumed that the extrapolation method does not work optimally for profiles with flaps at these high TEF angles that would lead to flow seperation and stall.  However, this can be disregarded as the range of TEF angles of attack in the simulations in the outer area of the rotor blades do not exceed -27\textdegree\ during normal operation. As this study uses OpenFAST v3.2.1, no additional code needs to be added for the TEF inclusion, unlike in previous studies that leveraged previous versions of FAST. The obtained coefficients are summarized in a text file, which is included as a parameter in the Airfoil Information section of the AeroDyn15.dat file of the NREL 5MW model. %NACA64_A17_Flap.dat
+    \begin{figure}[h]
+        \begin{minipage}{17.5pc}
+            \includegraphics[width=17.5pc]{Images/fig01_Cl1out.eps}
+            \caption{\label{subfig:TEF2}Lift coefficient $c_{l}$ at different TEF angles.}
+        \end{minipage} 
+        \hspace{2pc}%
+        \begin{minipage}{17.5pc}
+            \includegraphics[width=17.5pc]{Images/fig01_Cd1out.eps}
+            \caption{\label{subfig:TEF2a} Drag coefficient $c_{d}$ at different TEF angles.}
+        \end{minipage} 
+    \end{figure}
+    
+    \subsection{Baseline Power Controller} %speed-controlled-pitch-controlled
+    In order to realistically simulate a modern turbine, a control system controlling rotor speed and generator torque is required. Such a control system ensures the maximum power output at each wind speed, controlling the generator torque $M_{\text{gen}}$ and blade pitch angle $\beta$. Therefore, generator torque is used for maximizing power yield at wind speeds above the cut-in wind speed and below the rated speed of a turbine, called region II. The blade pitch is used to keep power output constant at rated power for wind speeds above rated wind speed and below cut-out wind speed, i.e., wind speeds in region III. The aim is to further decrease these mechnical loads by the AALC. Note that this load reduction controller using IPC together with TEF-control is an add-on controller to the baseline control system. This is possible as cyclic pitch motions are induced, which are effectively decoupled from the collective pitch motion ensuring the maximum power output above rated wind speed. The baseline controller is the power controller available within Delft University of Technology's FASTTool, see \cite{mulders2020wind}. FASTTool features a MATLAB graphical user interface for setting up simulations and tuning control parameters for an underlying Simulink model, representing the dynamics of the NREL 5MW turbine. The OpenFAST NREL 5MW model, including the TEF model described above, is integrated with an S-Function into the Simulink model. In our study, the Simulink block for the power controller from FASTTool is used without any changes. Nevertheless, a short overview of the controller is given here for completeness: The power controller receives feedback in the form of generator rotational speed, $\omega_{\text{gen}}$. In regions I 1/2 and II, the $k\omega^2$ control law is used for the generator torque based on a tabulated function of $\omega_{\text{gen}}$. In region I 1/2, the start-up region just below the cut-in wind speed, a multiplication factor is applied to calculate the reference generator torque $M_{\text{gen,ref}}$. In region II an optimal factor $K^*$ is multiplied to the square of the rotational speed. A smooth linear interpolation is used in region II 1/2 up to rated rotational speed. In region III, the collective pitch control strategy is based on a scheduled proportional-integral controller. The two gains are scheduled with the generator speed, i.e., $K_P(\omega_{\text{gen}})$ and $K_I(\omega_{\text{gen}})$. This dynamic gain adjustment helps to efficiently track the maximum rotor speed. The gain values for this collective 
+    pitch control are left unchanged from the original FASTTool repository.
+    %In region III, the pitch control strategy is based on a gain scheduling approach, wherein the controller gains are dynamically adjusted in response to the turbine's current operational state, reflecting the current wind speed. The control of the collective pitch angle is executed using a PI controller. The gain values for pitch control, $K_P(\omega_{gen})$ and $K_I(\omega_{gen})$, are left unchanged and can be seen in the provided code as well as in the original FASTTool repository.  %, resulting in $M_{gen,ref} = K^*\omega_{gen}^2$
+    %
+    \subsection{Verification of Simulation Model} % with TEF open loop control
+    The modified NREL 5MW turbine model presented in the previous section is tested in open-loop simulations with regard to the plausibility of the influence of the TEF position on the simulation results. The aerodynamic model of the trailing-edge flap is included. Open-loop control inputs of the TEF deflection angle $\eta$ are analyzed in order to investigate its suitability with regard to the desired DEL reduction. The effects of flap deflections on different parameters relevant to the operational quality of the wind turbine, such as forces and moments as well as power yield, are investigated. Figure \ref{fig:OLdiag} shows a block diagram to illustrate the control structure used for these verification tests, with seven control inputs and the wind of the selected test case $V_{\text{TC}}$ as a disturbance. The actuators for the pitch angle adjustment of the rotor blades are modeled as first order transfer function with position and rate limitations. The influences of different TEF positions for steady-state operating conditions are discussed in section 6. 
+    % For a sensitivity study of the flaps with regard to their influence on the blade root flapping moments, we refer to \cite{osterwinter2019load1}.
+    \begin{figure}[h]
+        \includegraphics[width=19pc]{Images/blockdiagram_OL_latex_tau2.png}\hspace{2pc}%
+        \begin{minipage}[b]{14pc}\caption{\label{fig:OLdiag} Block diagram for open-loop verification with baseline power control in closed loop and open-loop collective TEF control inputs.}
+        \end{minipage} %BlockschaltbildopenLoop1.jpg
+    \end{figure}
+    %\subsection{Steady-state results different TEF positions}
+    %Figure 5 shows the power yield, rotor speed, rotor thrust, and blade pitch angle of the 5-MW wind turbine with respect to wind speed. The study uses a step % wind sweep with the wind speed increased by 0.5 $m/s$ every 200-second simulations. Initial 80-second data are excluded to avoid non-physical initialization artifacts.
+    %\begin{figure}[h]
+    %    \includegraphics[width=20pc]{Images/Subplot1.jpg}\hspace{2pc}%
+    %    \begin{minipage}[b]{14pc}\caption{\label{fig:OLval} Open-loop validation in steady state with TEF angles set to }
+        %    \end{minipage}
+    %\end{figure}
+    %The simulated power yields with and without TEF usages show the expected power characteristic curve of a wind turbine
+    %\begin{itemize}
+    %    \item In region II, both positive and negative flap deflection lead to reduced power production. As expected, the aerodynamic efficiency of the rotor has noticeably decreased due to the flap deflections and the altered curvature of the profiles in the outer rotor area.
+    %    \item In region III, it is apparent that the flap deflection has no impact on maintaining the nominal power, as the power controller increases the pitch angle once rated wind speed is reached. This adjustment decreases the aerodynamic torque forces, enabling the control system to maintain nominal power despite losses in aerodynamic efficiency.
+    %\end{itemize}
+    \section{Controller Design}
+    The main design objective of the presented Active Aerodynamic Load Control (AALC) controller, consisting of the combination of IPC and the individual control of the flaps (IFC), is the reduction of structural moments, focusing on flapwise blade root bending moments. The overall controller layout is shown in Figure~\ref{fig:CLdiag}. The baseline controller, depicted in Figure~\ref{fig:OLdiag}, is enhanced with IPC, with the individual pitch demand added to the collective pitch reference, as well as IFC which changes the TEF position. All six AALC control output signals  are calculated via Multiblade Coordinate Transformation (MBC), based on the three flapwise blade root moments, $M_{yb1}$, $M_{yb2}$, and  $M_{yb3}$, as well as the rotor azimuth $\Psi$. This section first reviews MBC and the allocation of IPC and IFC signals then discusses the design of these controllers. 
+    \begin{figure}[h]
+        \includegraphics[width=19pc]{Images/blockdiagram_CL_latex2.png}\hspace{2pc}%
+        \begin{minipage}[b]{14pc}\caption{\label{fig:CLdiag} Block diagram for closed-loop verification testing with baseline power control, individual pitch and TEF closed loop control.}
+        \end{minipage}
+    \end{figure}
+    \subsection{Multiblade Coordinate Transformation and Control Allocation}
+    MBC enables the conversion of dynamic loads from the rotating blade coordinate system, defined by the azimuth angle $\Psi$, to a fixed tower coordinate system. Specifically, load components in the 1P frequency range are transformed via the MBC to quasi-static loads. Hence, MBC allows for a more accurate assessment of the loads acting on the turbine tower and other non-rotating components. Applying MBC to convert the rotating blade root flap moments into a fixed coordinate system for a three-bladed wind turbine results in the matrix calculation %Therefore, MBC facilitates an optimal calculation of the reference control signal.
+    \begin{equation} \label{eq:MBC}
+        \left[ \begin{array}{c}
+            %M_0\\
+            M_c\\
+            M_s
+        \end{array} \right] = \frac{2}{3}
+        \left[ \begin{array}{ccc}
+            %1/2 & 1/2 & 1/2\\
+            \cos(\Psi) & \cos(\Psi + \frac{2\pi}{3}) & \cos(\Psi + \frac{4\pi}{3})\\
+            \sin(\Psi) & \sin(\Psi + \frac{2\pi}{3}) & \sin(\Psi + \frac{4\pi}{3})
+        \end{array} \right]  [M_{yb1}, M_{yb2}, M_{yb3}]^T
+        %\left[ \begin{array}{c}
+        %    M_{yb1}\\
+        %    M_{yb2}\\
+        %    M_{yb3}
+        %\end{array} \right], 
+    \end{equation}
+    with $M_{ybi}$ as the flapwise blade root moment of the i$^{\text{th}}$ blade as inputs, and the blade tilt moment $M_c$ and yaw moment $M_s$ in the non-rotating system as outputs. The moments $M_c$ and $M_s$ are used to calculate two cyclic control signals $q_c$ and $q_s$, i.e., $\beta_c$ and $\beta_s$ for IPC, and $\eta_c$ and $\eta_s$ for IFC. The control signal $q_i$ of the i$^{\text{th}}$ blade is calculated via the inverse MBC transformation %i.e. the inverse of the matrix from equation~(\ref{eq:MBC}) %, is then used to calculate
+    %with these moments being the symmetric load moment $M_0$,  
+    % with the vector $\mathbf{M}_{yb} = [M_{yb1}, M_{yb2}, M_{yb3}]^T$,
+    \begin{equation} \label{eq:inverseMBC}
+        \left[ \begin{array}{c}
+            q_1\\
+            q_2\\
+            q_3
+        \end{array} \right] = 
+        \underbrace{\left[ \begin{array}{ccc}
+                \cos(\Psi) &  \sin(\Psi)\\
+                \cos(\Psi + \frac{2\pi}{3}) &  \sin(\Psi + \frac{2\pi}{3})\\
+                \cos(\Psi + \frac{4\pi}{3}) &  \sin(\Psi + \frac{4\pi}{3})
+            \end{array} \right]}_{V_{\Psi}}
+        \left[ \begin{array}{c}
+            q_c\\
+            q_s
+        \end{array} \right],
+    \end{equation}
+    where the signal $q_i$ denotes $\beta_{i,\text{IPC}}$ and $\eta_{i,\text{ref}}$ in IPC and IFC, for the i$^{\text{th}}$ blade or flap, respectively. Note that the transpose of the matrix $V_{\Psi}$ from equation~(\ref{eq:inverseMBC}), multiplied by $2/3$, is equal to the MBC matrix from equation~(\ref{eq:MBC}), see also \cite{ossmann2017load}. In the context of this study, and as is common in related literature, see e.g.~\cite{he2018combined}, the tilt and yaw moments $M_c$ and $M_s$ are controlled via $q_c$ and $q_s$ independently, i.e., any remaining coupling following the MBC transformation between $q_c$ and $M_s$ as well as $q_s$ and $M_c$ is neglected. As the wind turbine dynamics can be modeled as a linear time-invariant (LTI) system after transforming rotor blade dynamics into a fixed coordinate system, using MBC from equation~(\ref{eq:MBC}), a simple, intuitive control approach is adopted. Four separate Single-Input-Single-Output (SISO) controllers, two for IPC and IFC, respectively, are designed to reduce the transformed moments $M_c$ and $M_s$. The system is now over-actuated, i.e., two moments, $M_c$ and $M_s$, need to be mitigated, but four control inputs, $\eta_c$, $\eta_s$, $\beta_c$, and $\beta_s$, are available. This offers the possibility of a frequency separation as a form of Control Allocation (CA). To achieve this frequency separation of individual pitch control and individual flap control inverse notch filters are implemented in the AALC controller. The 1P loads in the frequency spectrum of the blade root bending moments are addressed with the IPC control loop. The 2P loads are addressed with the trailing-edge flap controller making use of the fast flap dynamics. While modern Multiple-Input-Multiple-Output (MIMO) controllers, e.g.,  AALC extension of our $H_\infty$ control \cite{ossmann2021field,ossmann2017load} or MPC \cite{dittmer2021velocity}, have the potential to optimize the available control inputs regarding the criteria listed in section \ref{sec:ControllerParameterOptimization} more efficiently, this simple, intuitive CA is selected as the resulting controller does not employ an observer based structure and thus avoids the explicit integration of a mathematical plant model. %as it does not require the design of an explicit mathematical plant model.%via strategies such as MPC, LQG or $H_\infty$ control. %Details are elaborated below.
+    % Using the inverse MBC transformation as given in equation (\ref{eq:inverseMBC}) the reference signals for the individual pitch and the individual flap angle of each blade are calculated.
+    % Note that the moment $M_0$, corresponding to the rotor-induced drive shaft torque and influencing generator speed and power, is controlled separately by the baseline power controller and is not used in the AALC controls. 
+    %\include{MBC01}
+    \subsection{Individual Pitch Control for 1P Load Reduction}
+    The IPC controller $K_{\text{IPC}}$, illustrated in the red part of Figure \ref{fig:CLdiag}, receives the blade root flap moments $M_{yb1}$, $M_{yb2}$, and  $M_{yb3}$ from the rotating coordinate systems, transforming them into fixed coordinate system moments $M_c$ and $M_s$ via MBC without additional filtering. This approach obviates the need for low-pass filtering within the IPC loops, as the actuator models already provide inherent low-pass filtering characteristics. The transformed moments are scaled with $k_M = 10^{-5}$, and $\hat{M}_s$ and $\hat{M}_c$ are passed to two identical SISO controllers. These controllers are based on the assumption that the transformed moments become largely independent after the transformation. The LTI nature of the transformed system allows for the potential use of PID controllers. Moreover, for IPC, which focuses on mitigating low-frequency load changes, particularly the 1P loads caused by tower wake effects and wind speed variations, a controller with an integral gain is first tuned manually. The integral component adequately addresses the control requirements by minimizing the steady-state error of the transformed moments and thus effectively targets the minimization of the 1P loads in the rotating coordinate system. This aids in decoupling of the IPC from the IFC controller, with the IFC used for controlling higher frequencies. The calculated control signals $\beta_c$ and $\beta_s$ are converted back to the rotating blade coordinate systems via the inverse MBC given in equation~(\ref{eq:inverseMBC}), resulting in the three signals $\beta_{i,\text{IPC}}$. The IPC exclusively calculates individual pitch angle components, avoiding interference with collective pitch angles calculated by the baseline power controller. The pitch angle commands, passed to the pitch actuators, $\beta_{i,\text{ref}}$ are calculated by adding the collective pitch angle command $\beta_{0,\text{ref}}$ to these individual pitch reference signals. The actuator model is implemented as a first order transfer function with time constant $\tau_{\beta}=0.1$ with the angle limited from -2\textdegree{} to 90\textdegree{} and the rate limited from -8\textdegree{}/s to 8\textdegree{}/s. The pitch actuator angles $\beta_i$ are then applied to the OpenFAST NREL 5MW wind turbine model.
+    
+    \subsection{Trailing-edge Flap Control and Inverse Notch Filter for 2P Load Reduction}
+    The PID controller for the individual trailing-edge flap control $K_{\text{IFC}}$ is constructed similarly to the IPC, with the MBC and inverse MBC forming central elements, encompassing the two identical SISO controllers for controlling the transformed moments. A key difference is that the blade root flap moment signals are filtered through an inverse notch filter before MBC processing, amplifying selected frequencies
+    \begin{equation*} \label{eq:Ginf}
+        G_{\text{iNF}}(s) = (s^2 +2kDfs +f^2)/ (s^2 +2kDfs +f^2),\quad k=10,\quad D = 0.1
+    \end{equation*}
+    with frequency $f$ set as twice the value of the current rotor frequency $f_{\text{rot}}$ and s being the Laplace variable. This enhances 2P load amplitudes in the signals, enabling the IFC to predominantly respond to these loads, thus minimizing mutual influence with the IPC. Post-filtering, the three blade root flap moments $\tilde{M}_{ybi}$ are transformed into the fixed coordinate system via a multiplication with $2/3 V^T_{\Psi}$, with the resulting moments $\tilde{M}_{c}$ and $\tilde{M}_{c}$. These are both scaled with $k_m$ to $\hat{\tilde{M}}_c$ and $\hat{\tilde{M}}_s$ . Initially, two proportional controllers are used, with the manually tuned proportional parameter used as a starting point for the optimization of PID controller parameters. The transformed control outputs are then converted back for flap angle adjustments, with flap actuators modeled for a more rapid response than the pitch actuators, aiding in 2P load reduction. The TEF actuator is modeled as a first order transfer function with time constant $\tau_{\eta}=0.05$, with the angle limited from -10\textdegree{} to 10\textdegree{}, and the rate limited from -20\textdegree{}/s to 20\textdegree{}/s.
+    
+    \section{Controller Parameter Optimization} \label{sec:ControllerParameterOptimization}
+    The presented PID design is a two step approach: In a first step, initial values for the integral gain of the IPC and the proportional gain of the IFC are found via a grid search. Following this, the six AALC PID parameters are optimized with the Nelder-Mead simplex algorithm implemented in MATLAB’s \textit{fminsearch.m} to reduce the blade DEL. Both for the manual controller tuning as well as for the optimization the quality of an AALC controller are quantified via the decrease in blade root DEL. The cost function $J$ to be minimized by the AALC is the maximum of the DEL of the three blades: % The maximum DEL reduction possible with a controller structure is hence found via varying the controller parameters $K$
+    \begin{equation}
+        J = \text{min}(\text{max}\left(\text{DEL}_{\text{Bli,AALC}}/\text{DEL}_{\text{Bli,Ref}}\right)), \quad \text{i} \in {1,2,3} 
+    \end{equation} %\underset{\Delta u}{\text{min }}
+    with $\text{DEL}_{\text{Bli,AALC}}$ derived from the blade flapwise root DEL accumulated over a simulation run with active AALC normalized by $\text{DEL}_{\text{Bli,Ref}}$ with only the baseline controller active.
+    %\subsection{Optimization and evaluation criteria}
+    To evaluate and quantify the impact of an AALC controller's performance, four additional criteria are calculated: The tower DELs derived from the bending moments at the base and top of the tower, the mean and standard deviation of the generated power and the additional power requirements of the actuator due to individual pitch control. The evaluation criteria can be summarized as follows:
+    \begin{itemize}
+        \item \textbf{Blade $C_{\text{Bl}} = J$ and tower DEL $C_{\text{Twr}}$:} Reducing the blade DEL is the main incentive for using
+        IPC to decrease the PSD at 1P. Load reductions at the 1P frequency does
+        not influence the tower DEL, while decreasing the PSD at the 2P frequency via the
+        flaps does also decrease the tower DEL. %Therefore, a decrease in tower DEL is observed although this criterion is not included in the objective function.  
+        \item \textbf{Power mean $C_{\bar{P}}$ and standard deviation $C_{\delta P}$:} The power criteria were not included in the
+        optimization. As the annual energy production cannot suffer from AALC,
+        the generated power was compared for all test cases above 16\,m/s and it was found
+        that the power production loss and variance increase are negligible.%is at 0.001 and hence negligible. % The power
+        %variance is important for the stability in small networks. The effect of the AALC controller was found to be nearly negligible.
+        \item \textbf{Actuator power $C_{\text{Act}}$:} This is the only criterion for which an increase is
+        unavoidable, due to the additional, unavoidable movement of the blade that
+        the IPC controller requires. %With the activation of individual pitch control, the pitch actuator power tripled to approximately 4.5 kW for all pitch actuators.
+    \end{itemize}
+    For evaluating the quality of the controller, the DEL at the tower base and top are also considered as
+    \begin{equation} \label{eq:Ctwr}
+        C_{\text{Twr,j}} =  \text{mean}(\text{DEL}_{\text{Twri,j,AALC}})/\text{mean}(\text{DEL}_{\text{Twri,j,Ref}}),  \quad \text{i} \in {\text{X,Y,Z}}, \quad \text{j} \in {\text{B,T}}  
+    \end{equation} 
+    with the tower base and top DEL due to fore-aft movements $\text{DEL}_{\text{TwrX}}$, side-wards movements $\text{DEL}_{\text{TwrY}}$, and torque movements $\text{DEL}_{\text{TwrZ}}$. Similarly, the power criterion are included as
+    \begin{equation} \label{eq:CP}
+        C_{\bar{P}} =  \bar{P}_{\text{Gen,AALC}}/ \bar{P}_{\text{Gen,Ref}},  \quad C_{\delta P} =  \delta P_{\text{Gen,AALC}}/ \delta P_{\text{Gen,Ref}}
+    \end{equation} 
+    and the actuator power criterion as
+    \begin{equation} \label{eq:CAct}
+        C_{\text{Act}} =  P_{\text{Act,AALC}}/ P_{\text{Act,Ref}}.
+    \end{equation} 
+    % The cost function value is included as the evaluation criterion quanitfying improvements in blades, $C_{Bl} = J$. 
+    An optimization data set with wind of turbulence class A was created to optimize the PID parameters for each wind speed separately, with the AALC's effect analyzed via the incorporation of five wind speeds in region II, from 4\,m/s to 11\,m/s, and nine different wind speeds in region III, ranging from 12\,m/s to 25\,m/s. Two verification sets were created for the 14 different wind speeds, one set with turbulence class A with a different seed and one with turbulence class B. The vertical wind speed distribution is modeled with a power law wind profile to represent wind shear, using an exponent of 0.2. All wind fields are available in the git repository \cite{GitRepoCodeAALC}, which also includes the code to reproduce all results presented in this paper.%The results are discussed below. 
+    \section{Results} 
+    This section discusses both open loop results, obtained with the simulation set-up depicted in Figure~\ref{fig:OLdiag}, as well as closed loop results, simulated with the control loop from Figure~\ref{fig:CLdiag}. Figure~\ref{fig:OLval} and Figure~\ref{fig:OLval1} show the steady state values, at three different TEF angles, of power $P_{\text{gen}}$, rotor speed $n_{\text{rot}}$, rotor thrust $T_{\text{rot}}$, and blade pitch angle $\beta_{0}$ for all 14 wind speeds. Simulations at constant wind speeds are run for 660\,s to confirm the validity of the TEF model. Data from the initial 60\,s are excluded to avoid non-physical initialization artifacts and the mean values are calculated for each wind speed. % A step wind sweep with the wind speed increased by 0.5\,m/s every 200\,s is simulated to confirm the validity of the TEF model. 
+  %  \begin{figure}[h]
+  %      \includegraphics[width=14pc]{Images/Fig2/fig06_TEFOL.eps}\hspace{2pc}%
+  %      \begin{minipage}[b]{14pc}\caption{\label{fig:OLval} TEF open-loop validation in steady state with active baseline power controller, TEF deflection set to -10\textdegree{}\,(blue), 0\textdegree{}\,(red), and 10\textdegree{}\,(green).}
+  %      \end{minipage}
+ %   \end{figure}
+    %generated power (1$^{st}$\,subplot) and rotor speed (2$^{nd}$\,subplot) not effected by TEF in region III due to power control; rotor thrust (3$^{rd}$\,subplot) effected around rated speed, blade pitch (4$^{th}$\,subplot) compensating TEF angles in region III.
+      \begin{figure}[h]
+        \begin{minipage}{17.5pc}
+            \includegraphics[width=17.5pc]{Images/Fig2/fig06_TEFOL_1.eps}
+            \caption{\label{fig:OLval} TEF open-loop validation of power and rotor speed, TEF deflection at -10\textdegree{}\,(blue), 0\textdegree{}\,(red), and 10\textdegree{}\,(green).} %Baseline (black), IPC (blue), and IFC (green).}
+        \end{minipage} 
+        \hspace{2pc}%
+        \begin{minipage}{17.5pc} 
+            \includegraphics[width=17.5pc]{Images/Fig2/fig06_TEFOL_2.eps}
+            \caption{\label{fig:OLval1}TEF open-loop validation of rotor thrust and blade pitch, TEF deflection at -10\textdegree{}\,(blue), 0\textdegree{}\,(red), and 10\textdegree{}\,(green).} %Baseline, AALC (red), AALC optimized (pink).}
+        \end{minipage} 
+    \end{figure}
+    %
+    The simulated power with and without TEF deflections shows the expected power characteristic curve of a wind turbine: In region II, both positive and negative flap deflection reduce power \(P_\text{gen}\) due to decreased aerodynamic efficiency, unlike in region III, where the same power output is observed, as the power controller controls the pitch angle once rated wind speed is reached. Adjusting the pitch changes the aerodynamic forces. The control system can therefore maintain nominal power. This also reflects on the rotor speed \(n_{\text{rot}}\), depicted in the second plot, which is slightly lower in region II but unchanged in region III. The thrust \(T_{\text{rot}}\) in region II is decreased by a negative flap angle, while the influence of a positive flap angle on the thrust is negligible: The thrust cannot be increased beyond the neutral flap position due to the limited wind power, which necessarily limits the amount of energy converted into rotational energy. This leads to a dynamic equilibrium where, despite positive flap deflection, the thrust forces remain at levels equivalent to those at the neutral flap position. The second plot in Figure~\ref{fig:OLval1} shows the blade pitch \(\beta_{0}\), which is lower for a negative and higher for a positive TEF angle, corresponding to the lower and higher thrust force.
+    %
+    Figure~\ref{fig:PSD} shows the power spectral density (PSD) of the blade root bending moment in closed-loop for the first verification data set with a mean wind speed of 16 m/s. IPC (blue line) and IFC (green line) reduce the PSD of the 1P and 2P loads, respectively, compared to the baseline (black line). These PSDs are obtained with the initially used AALC parameters with the original setting of a purely integral IPC and a purely proportional IFC feedback, both set to values of one. In a first optimization step, only the two controller parameters \(K_{I,\text{IPC}}\) and \(K_{P,\text{IFC}}\) are optimized. In a second step, the four additional parameters of the two PID controllers are optimized as well, resulting in an IPC PI controller, with $K_{P,\text{IPC}} = 0.354$ and $K_{I,\text{IPC}}= 1.194$ and an IFC P controller with $K_{P,\text{IPC}}= 0.631$. Figure~\ref{fig:PSD2} demonstrates that considerable improvement with respect to the baseline controller is possible using the suggested AALC design: The combined IPC-IFC control with the original setting of a purely integral IPC and proportional IFC feedback reduces the PSD at 1P by 97.9\%, and at 2P by 79.9\%. Adding and optimizing additional parameters improves the AALC's effect only slightly further, with a reduction at 1P of 98.5\% and 2P of 69.8\% with respect to the baseline. With regard to the selected starting values of the AALC, this is a further reduction at 1P of 27.5\%, but an increase at 2P of 50.1\%. The cost function of the two controllers is at $J = 0.880$ for the initial controller and at $J = 0.877$ for the optimized one. From this study, it seems unlikely that a parameter optimization of the suggested, carefully designed controller can decrease the blade damage equivalent loads considerably. Further investigations might be made with respect to how much improvement is achievable with a more sophisticated MIMO controller. Apart from the blade root flapwise moment, the influence of the obtained controller parameters is compared with respect to the evaluation criteria provided in section \ref{sec:ControllerParameterOptimization}.
+    Table~\ref{tabone} contains the five evaluation criteria to quantify the effect of the AALC as given in equations~(\ref{eq:Ctwr}) to~(\ref{eq:CAct}): Blade and tower DEL, mean of generated power $\bar{P}_{\text{Gen}}$, its standard deviation $\delta P_{\text{Gen}}$, and actuator power $P_{\text{Act}}$. The mean of the five criteria for all five simulations covering the part of region III above 16\,m/s is normalized through simulations without AALC with the same wind test cases. Blade DEL decrease by 20\% and 22\%.  Tower bottom DEL and top DEL are decreased by between 1\% and 3\% for the verification sets. The evaluation of the power criteria confirms that the AALC leads only to negligible changes in both power mean and variance. The additional rotational movement of the blade demanded by IPC is the only criterion leading to an unavoidable increase. Future research will focus on finding a reasonable balance between reducing DEL and managing the unavoidable increase in pitch actuator activity. This might include using additional optimization criteria or explicit constraints, either for the presented controller or for MIMO designs, as well as investigating alternative AALC techniques, see e.g. \cite{gupta2022effect} for sectional lift control.  % A reasonable compromise between reduced DEL and increased actuator might be achieved using MIMO designs or by adding additional or alternative AALC techniques, see e.g. \cite{gupta2022effect} for sectional lift control.% Achieving a compromise between reduced DEL and increased actuator activity will be subject of future research.
+    \begin{figure}[h]
+        \begin{minipage}{17.5pc}
+            \includegraphics[width=17.5pc]{Images/Fig2/fig02_PSDroot_breaky.eps}
+            \caption{\label{fig:PSD} PSD at 16 m/s, Baseline (black), IPC (blue), and IFC (green).} % verif. set~1;
+        \end{minipage} 
+        \hspace{2pc}%
+        \begin{minipage}{17.5pc} 
+            \includegraphics[width=17.5pc]{Images/Fig2/fig02_PSDroot_breaky1c.eps}
+            \caption{\label{fig:PSD2}PSD at 16 m/s, Baseline, AALC (red), AALC optimized (pink).}
+        \end{minipage} 
+    \end{figure}
+%    
+    % \begin{center}
+        %\begin{table}[h]
+        %\caption{\label{opt}\cls\ class file options.}
+        %\caption{\label{tabone}Controller parameters used for closed loop simulation depicted in figure \ref{fig:PSD2} } 
+        %\footnotesize\rm
+        %\centering
+        %\begin{tabular}{@{}*{7}{c}} %{@{}*{7}{l}}
+        %\br
+        %$K_{P,IPC}$ & $K_{I,IPC}$ &$K_{D,IPC}$ & $K_{P,IFC}$ & $K_{I,IFC}$ &$K_{D,IFC}$ & J (16\,m/s) & \cr
+        
+        %\mr
+        % & 1 &  &1 &  &  & 0.880\cr
+        %0.354 & 1.194 & 6.1$\cdot$ 10$^{-5}$ & 0.631 & 2.59$\cdot$ 10$^{-4}$ &1.1$\cdot$10$^{-4}$ & 0.877\cr
+        % & A &0.82 & 0.97& 1.00 & 1.02 & 2.90\cr
+        %Verif. 2 & B&0.79 & 0.94& 1.00 & 1.01 & 3.01\cr 
+        %\br
+        %\end{tabular}
+        %\end{table}
+        %\end{center}
+        % -11.97
+        %- 13.75
+        %  12.
+        
+        \begin{center}
+            \begin{table}[h]
+                %\caption{\label{opt}\cls\ class file options.}
+                \caption{\label{tabone}Mean evaluation criteria wind test cases from 16\,m/s to 25\,m/s} %\cite{osterwinter2019load1}}from \cite{osterwinter2019load1}} 
+        %\footnotesize\rm
+        \centering
+        \begin{tabular}{@{}*{8}{c}} %{@{}*{7}{l}}
+            \br
+            Data set & Turb. class &$C_{\text{Bl}}$&$C_{\text{Twr,B}}$&$C_{\text{Twr,T}}$&$C_{\bar{P}}$&$C_{\delta P}
+            $&$C_{\text{Act}}$\cr 
+            \mr
+            % Optim. & A &0.76 & 0.95& 1.000 & 1.02 & 2.98\cr
+            % Verif. 1& A &0.82 & 0.97& 1.000 & 1.02 & 2.90\cr
+           %Verif. 2 & B&0.79 & 0.94& 1.000 & 1.01 & 3.01\cr 
+            Optim. & A& 0.77 & 0.98 & 0.96 &1.00 & 1.00 &2.94\cr
+            %Optim. & A& 0.77 & 0.98 & 0.96 &1.00 & 1.00 &2.94\cr
+            Verif. 1 & A&0.80 & 0.99 & 0.98 & 1.00 & 1.01& 2.84 \cr
+            Verif. 2 & B&0.78 & 0.99 & 0.97 & 1.00 & 1.01& 3.09 \cr
+            
+            \br
+        \end{tabular}
+    \end{table}
+\end{center}
+
+\section{Summary}
+An active aerodynamic load control system integrating individual blade pitch and trailing-edge flap control was added to the OpenFAST model of the NREL 5MW wind turbine to minimize blade root moments. This model, extended to include additional aerodynamic coefficients for deflected trailing-edge flaps, was tested in Simulink with the FASTTool power controller. A plausibility study demonstrated that blade aerodynamic efficiency decreases with flap deflection, but that efficiency losses at high wind speeds are compensated by the power controller. A SISO multi-loop controller with inverse notch filters was developed for blade load reduction, optimized via the Nelder-Mead simplex algorithm, addressing 1P loads through individual pitch control and 2P loads through trailing-edge flap control. The pitch control notably lowered these moments, and flap control further reduced them while also lessening tower base moments.
+%An active aerodynamic load control system was successfully integrated into the OpenFAST simulation model of the NREL 5MW wind turbine. The presented AALC combined individual blade pitch control and trailing-edge flap control, aiming to reduce blade root moments. The OpenFAST aerodynamic model of rotor blades was extended to include additional aerodynamic coefficients for deflected trailing-edge flaps. The enhanced NREL 5MW model was integrated into Simulink as an S-Function and tested with a power controller from FASTTool. A plausibility study demonstrated that blade aerodynamic efficiency decreases with flap deflection, but that efficiency losses at high wind speeds are compensated by the power controller. An intuitive multi-loop SISO controller was designed, including inverse notch filters, addressing different load aspects through individual pitch control (1P loads) and trailing-edge flap control (2P loads). Controller parameters for load control were optimized using the Nelder-Mead simplex algorithm, focusing on reducing blade root moments. The individual pitch control significantly reduced blade root moments, while the trailing-edge flap control offered additional, albeit smaller, reductions in these moments and also decreased the tower base moments. %Future research will focus on finding a reasonable balance between reducing DEL and managing the unavoidable increase in pitch actuator activity.
+ %However, the results show that a combination of individual pitch and trailing-edge flap control can effectively reduce loads on wind turbine components, achieving significant load reductions without compromising power output, highlighting the efficacy of this combined control approach in wind turbine load management.
+%An unavoidable disadvantage of the investigated load controller is an actuator power increase.
+%Finding a good balance between reducing DEL and managing the unavoidable increased activity of the pitch actuators is a future research topic.
+
+\section*{References}
+
+% Bibliography
+\bibliographystyle{iopart-num}
+\bibliography{myLiterature}
+
+\end{document}
+
+

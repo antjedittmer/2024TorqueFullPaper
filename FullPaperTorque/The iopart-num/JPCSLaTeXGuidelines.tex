@@ -1,0 +1,420 @@
+\documentclass[a4paper]{jpconf}
+\usepackage{graphicx}
+\bibliographystyle{iopart-num}
+\begin{document}
+\title{Combined Individual Pitch and Flap Control for Load Reduction of Wind Turbines}
+
+\author{Antje Dittmer$^1$, Bernhard Osterwinter$^2$, Daniel Ossmann$^2$}
+
+\address{$^1$ German Aerospace Center (DLR), Institute of Flight Systems, Lilienthalplatz 7, 38108 Brunswick, Germany}
+\address{$^2$ Department of Mechanical, Automotive and Aerospace Engineering,
+    Munich University of Applied Sciences HM, 80335 Munich, Germany}
+
+\ead{antje.dittmer@dlr.de, \{b.osterwinter0,daniel.ossmann\}@hm.edu}
+
+\begin{abstract}
+ Individual blade pitch (IPC) combined with trailing-edge flap (TEF) control, both designed as multi-loop proportional-integral-derivative (PID) controllers, significantly reduces blade damage equivalent loads (DEL) and decreases tower DEL. OpenFAST NREL 5MW aerodynamics are enhanced with dedicated aerodynamic polars of TEF blade elements. The NREL 5MW model, including the TEF extension, is incorporated into Simulink, and PID controller parameters are optimized in a closed-loop optimization setup. The DEL decrease is confirmed via extensive simulations with verification data using the non-linear wind turbine simulator.
+\end{abstract}
+
+\section{Introduction}
+Active aerodynamic load control (AALC) of wind turbines has been a very active area of research in the last two decades, as turbine size and damage equivalent loads (DEL) acting on blades and towers increase. Individual pitch control (IPC) has been shown in various studies to reduce blade root moments. Promising simulation results exist with different control algorithms e.g. \cite{hoffmann2018load} with proportional-integral-derivative (PID), \cite{selvam2009feedback} with linear quadratic Gaussian (LQG) and \cite{petrovic2021mpc} with model predictive (MPC) control. Field tests confirm the potential of IPC, see \cite{ossmann2021field} and \cite{bossanyi2012advanced}. Trailing-edge flaps (TEF) for wind turbines have been suggested for the same purpose, see \cite{zhang2015parameter} and \cite{bergami2017highfidelity}. There are also studies combining the two methods: In \cite{wilson2009combined}, blade root flapwise bending moments' standard deviation is reduced up to 32\% for two wind test cases with turbulence class A, at 16 m/s and 20 m/s mean wind speed. Turbulence class A at 18 m/s mean wind speed is used in \cite{henriksen2013model} to investigate the trade-off between load reduction and actuator activity. In \cite{he2018combined}, the blade root flapwise moments and blade tip out-of-plane deflection are both reduced by over 50\%, with the latter also decreasing tower moments for a wind test case of turbulence class B at 20 m/s. This work extends the scope of previous solutions by optimizing the combined individual pitch and trailing-edge control strategy for the whole region III operation of a wind turbine via the incorporation of ten different wind speeds, ranging from 12 m/s to 25 m/s for turbulence class A. We confirm that AALC does not reduce power output; i.e. the same power yield is obtained at reduced DEL, and investigate the required actuator power due to IPC, as in \cite{henriksen2013model}. We generate a sufficient number of verification wind data sets, ten for turbulence class A with a different seed and ten for turbulence class B, to confirm the applicability of our AALC design. 
+
+\section{Simulation model}
+In this work, the National Renewable Energy Laboratory's (NREL) openFAST simulation software is used to investigate the benefits of trailing edge flaps on wind turbines. The model used, the NREL 5MW model, represents modern multi-megawatt wind turbines and is modified to implement controllable trailing edge flaps on the rotor blades. The original NREL 5MW model without TEF is used as a reference to analyze the effects of the modifications in the simulated operation of the turbine. The section describes the TEF design and the necessary modifications of the NREL 5MW model for trailing edge flaps, the generation of wind fields for simulations and the operation of the controller for generator torque and collective pitch control.
+\subsection{Rotor blade geometry and aerodynamics}
+The rotor blades of the NREL 5MW are defined by eight distinct cross-sectional profiles distributed along the blade length, as shown in figure \ref{subfig:TEF1}, and comprises 19 nodes, each with specific geometric properties of the profile shapes. At the root, cylindrical profiles connect to the rotor hub, accommodating high bending moments and pitch adjustments. The profiles transition from the DU series, developed at Delft University of Technology, near the root to the NACA64 profile in the outer 29\% of the blade, characterized by decreasing thickness towards the tip. The blade's aerodynamic efficiency is further refined by varying the profile depth and orientation at each node. The aerodynamics model requires input data on lift, drag, and pitching moment coefficients for all profiles across various angles of attack. The three main factors influencing these aerodynamic properties are surface roughness s, Mach number, and Reynolds numbers. The openFAST model makes simplifications, such as neglecting surface roughness variations due to contaminants. Furthermore, a Mach number of 0.25 at the blade tip suggests that airflow can be assumed to be incompressible, simplifying the aerodynamic modeling. Moreover, while interpolating between different polars for varying wind speeds is implemented in OpenFAST, an interpolation between different flap positions is not. However, while slightly simplifying assumptions were made for the surface roughness and the Mach number, care was taken to model the distribution of Reynolds numbers along the rotor blade as realistic as possible. Realistic Reynolds numbers for rotor blades range from one to 8 million, necessitating adjustments in the aerodynamic models to reflect these values. The OpenFAST aerodynamics models of the rotor blades is extended with additional airfoil polars for the coefficients of blade elements with deflected trailing-edge flaps, see figure \ref{subfig:TEF2}. For this, the Reynolds number distribution from figure \ref{subfig:TEF1} is used.
+\begin{figure}[h]
+    \includegraphics[width=14pc]{Images/fig01_RE.eps}\hspace{2pc}%
+    \begin{minipage}[b]{14pc}\caption{\label{subfig:TEF1}Blade geometry and span-wise distribution of Reynolds numbers $Re$ at wind $V = 12$ m/s.}
+    \end{minipage}
+\end{figure}
+
+\subsection{Calculation of Polars with xflr5 and XFOIL}
+The aerodynamic coefficients of rotor blade profiles for the TEF enhanced blades are calculated using the programs xflr5 and XFOIL. It uses a higher-order panel method to analyze and design airfoil profiles, incorporating variables like Reynolds number, Mach number, and a transition criterion, Ncrit, for calculating the shift from laminar to turbulent flow. The turbulence degree of the incoming flow determines the appropriate value of Ncrit, with the default value set at 9, approximating a median turbulence level as per xfoil's documentation. For fluid properties, standard sea-level values from the International Standard Atmosphere (ISA) are used. The aerodynamic coefficients for the respective profiles are calculated based on the Reynolds numbers selected from figure \ref{subfig:TEF1}. However, the coefficients generated by xflr5 and XFOIL are not directly suitable for wind turbine simulation in AeroDyn15, which requires coefficients over an angle of attack range from -180° to +180°. Since xfoil's panel methods yield accurate results only up to the point of flow separation, the polars are extrapolated to cover the entire required angle range. This extrapolation is performed using the AirfoilPrep preprocessor developed by NREL, applying the Viterna method for extrapolating polars. Further details on Viterna's calculation process can be found in Chapter 6.9.1 of [9]. Additionally, corrections are made to account for three-dimensional flow effects caused by the rotor blade's rotation. Factors like Coriolis and centrifugal forces increase the maximum lift coefficients in the inner rotor areas. These 3D effects are corrected using functions integrated into AirfoilPrep. Figures \ref{subfig:TEF2} and \ref{subfig:TEF2a}  illustrate the extrapolated and corrected lift and drag coefficients over the angle of attack for rotor blade profiles. Figure \ref{subfig:TEF2} shows that a positive flap deflection, i.e. the flap moves downwards, leads to an increase in lift coefficients $c_l$ and hence in lift. The point of maximum lift coefficient shifts to a smaller angle of attack than with a neutral flap position. A negative flap deflection has the opposite effect. The lift coefficients are reduced and the point of maximum lift coefficient shifts to higher angles of attack. This corresponds to the expected effects of different trailing edge flap deflections on the lift. Figure \label{subfig:TEF2a} visualizes the drag coefficient. The curves of the drag coefficient $c_d$ appear smooth and physically meaningful for angles of attacks below 27 degrees. However, this highlights a modeling deficit for higher TEF angles. In the range of the angle of attack of $\alpha = -27$° there is a sudden reversal of the vertical staggering of the polars. There is neither a physical explination, nor is this observed for the rotor profiles without trailing edge flap. It can be assumed that the extrapolation method does not work optimally for profiles with flaps. Note that this anomaly can be disregarded as there are no large negative angles of attack to be expected in the outer area of the rotor blade during normal operation.
+\begin{figure}[h]
+    \begin{minipage}{14pc}
+    \includegraphics[width=14pc]{Images/fig01_Cl1.eps}
+    \caption{\label{subfig:TEF2}Aerodynamic lift coefficient $c_{l}$ at different TEF angles.}
+\end{minipage} 
+\hspace{2pc}%
+    \begin{minipage}{14pc}
+        \includegraphics[width=14pc]{Images/fig01_Cl1.eps}
+        \caption{\label{subfig:TEF2a}Aerodynamic lift coefficient $c_{l}$ at different TEF angles.}
+    \end{minipage} 
+\end{figure}
+
+\begin{figure}[h]
+    \begin{minipage}{14pc}
+        \includegraphics[width=14pc]{Images/Fig2/fig02_PSDroot_breaky.eps}
+            \caption{\label{fig:PSD} PSD of blade root flapwise moment: Baseline, IPC, and TEF control.}
+        \end{minipage} 
+        \hspace{2pc}%
+        \begin{minipage}{14pc}
+            \includegraphics[width=14pc]{Images/Fig2/fig02_PSDroot_breaky1.eps}
+            \caption{\label{fig:PSD2}PSD of blade root flapwise moment: Baseline and combined IPC-TEF control.}
+        \end{minipage} 
+ \end{figure}
+    
+\subsection{Power controller}
+To simulate a modern speed-controlled-pitch-controlled wind turbine, a control system that optimizes the power yield is required. This controller enables the turbine to work as efficiently as possible, controlling the generator torque $M_{gen}$ and blade pitch angle $\beta$. The generator torque is used for maximizing power yield at wind speeds above the cut-in wind speed and below the rated speed of a turbine, called Region II. The blade pitch is used to keep power output constant at rated power for wind speeds above rated wind speed and below cut-out wind speed, i.e. wind speeds in Region III. Note that limiting the power output by pitching the blades leads not only to a constant power yield, but also to a desired decrease in mechanical loads. However, these mechanical loads will be further decreased by the AALC discussed in this paper. We used a wind turbine power controller developed at Delft University of Technology [32]. This controller is available within the FASTTool repository designed in MATLAB [33], which features MATLAB graphical user interface for setting up simulations and tuning control parameters. In our study, the power control system is hence implemented as the Simulink block for the controller from FASTTool without any changes. The OpenFAST NREL 5MW model, including the TEF model, is integrated via an S-function into the Simulink model. The power controller receives feedback in the form of generator rotational speed. Its pitch control strategy is based on a gain scheduling approach, wherein the controller gains are dynamically adjusted in response to the turbine's current operational state, reflecting the current wind speed. The control of the collective pitch angle is executed using a PI controller. The gain values for pitch control, $K_P$ and $K_I$, are left unchanged and can be seen in the provided code.
+\begin{center}
+\begin{table}[h]
+%\caption{\label{opt}\cls\ class file options.}
+\caption{\label{tabone}Results for evaluation criteria of optimization and  verification wind test cases} 
+%\footnotesize\rm
+\centering
+\begin{tabular}{@{}*{7}{c}} %{@{}*{7}{l}}
+\br
+Data set & Turb. class &$C(DEL_{Bl})$&$C(DEL_{Twr})$&$C(\bar{P}_{Gen})$&$C(\delta_{P_{Gen}})
+$&$C(P_{Act})$\cr 
+\mr
+Optim. & A &0.76 & 0.95& 1.00 & 1.02 & 2.98\cr
+Verif. 1& A &0.82 & 0.97& 1.00 & 1.02 & 2.90\cr
+Verif. 2 & B&0.79 & 0.94& 1.00 & 1.01 & 3.01\cr 
+\br
+\end{tabular}
+\end{table}
+\end{center}
+
+
+\section{Results} 
+ Figure \ref{fig:PSD} shows the PSD of the blade root bending moment: IPC and TEFC reduce the PSD of the 1P and 2P loads, respectively. The combined IPC-TEF control reduces the PSD at 1P by 98\%, and at 2P by 57\%. Table \ref{tabone} contains five evaluation criteria to quantify the effect of the AALC: Blade and tower DEL, mean of generated power $\bar{P}_{Gen}$, its standard deviation $\delta_{P_{Gen}}$ and actuator power $P_{Act}$. The mean of the five criteria for all ten simulations covering region III is normalized through simulations without AALC with the same wind test cases. Blade flapwise and tower torsion DEL decrease both, by 18\% and 21\%, and 3\% and 6\%, respectively, for the verification sets. The evaluation of the power criteria confirms that the AALC leads only to negligible changes in both power mean and variance. The additional rotational movement of the blade demanded by IPC is the only criterion leading to an unavoidable increase. Achieving a compromise between reduced DEL and increased actuator activity will be subject of future research."
+
+
+\section{References}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+In the online version of \jpcs\ references will be linked to their original source or to the article within a secondary service such as INSPEC or ChemPort wherever possible. To facilitate this linking extra care should be taken when preparing reference lists. 
+
+Two different styles of referencing are in common use: the Harvard alphabetical system and the Vancouver numerical system.  For \jpcs, the Vancouver numerical system is preferred but authors should use the Harvard alphabetical system if they wish to do so. In the numerical system references are numbered sequentially throughout the text within square brackets, like this [2], and one number can be used to designate several references.  
+
+\subsection{Using \BibTeX}
+We highly recommend the {\ttfamily\textbf\selectfont iopart-num} \BibTeX\ package by Mark~A~Caprio \cite{iopartnum}, which is included with this documentation.
+
+\subsection{Reference lists}
+A complete reference should provide the reader with enough information to locate the article concerned, whether published in print or electronic form, and should, depending on the type of reference, consist of:  
+
+\begin{itemize}
+\item name(s) and initials;
+\item date published;
+\item title of journal, book or other publication; 
+\item titles of journal articles may also be included (optional);
+\item volume number;
+\item editors, if any;
+\item town of publication and publisher in parentheses for {\it books};
+\item the page numbers.
+\end{itemize}
+
+Up to ten authors may be given in a particular reference; where 
+there are more than ten only the first should be given followed by 
+`{\it et al}'. If an author is unsure of a particular journal's abbreviated title it is best to leave the title in 
+full. The terms {\it loc.\ cit.\ }and {\it ibid.\ }should not be used. 
+Unpublished conferences and reports should generally not be included 
+in the reference list and articles in the course of publication should 
+be entered only if the journal of publication is known. 
+A thesis submitted for a higher degree may be included 
+in the reference list if it has not been superseded by a published 
+paper and is available through a library; sufficient information 
+should be given for it to be traced readily.
+
+\subsection{Formatting reference lists}
+Numeric reference lists should contain the references within an unnumbered section (such as \verb"\section*{References}"). The 
+reference list itself is started by the code 
+\verb"\begin{thebibliography}{<num>}", where \verb"<num>" is the largest
+number in the reference list and is completed by
+\verb"\end{thebibliography}". 
+Each reference starts with \verb"\bibitem{<label>}", where `label' is the label used for cross-referencing. Each \verb"\bibitem" should only contain a reference to a single article (or a single article and a preprint reference to the same article).  When one number actually covers a group of two or more references to different articles, \verb"\nonum"
+should replace \verb"\bibitem{<label>}" at
+the start of each reference in the group after the first.
+
+For an alphabetic reference list use \verb"\begin{thereferences}" ... \verb"\end{thereferences}" instead of the
+`thebibliography' environment and each reference can be start with just \verb"\item" instead of \verb"\bibitem{label}"
+as cross referencing is less useful for alphabetic references.
+
+\subsection {References to printed journal articles}
+A normal reference to a journal article contains three changes of font (see table \ref{jfonts}) and is constructed as follows:
+
+\begin{itemize}
+\item the authors should be in the form surname (with only the first letter capitalized) followed by the initials with no periods after the initials. Authors should be separated by a comma except for the last two which should be separated by `and' with no comma preceding it;
+\item the article title (if given) should be in lower case letters, except for an initial capital, and should follow the date;
+\item the journal title is in italic and is abbreviated. If a journal has several parts denoted by different letters the part letter should be inserted after the journal in Roman type, e.g. {\it Phys. Rev.} A;
+\item the volume number should be in bold type;
+\item both the initial and final page numbers should be given where possible. The final page number should be in the shortest possible form and separated from the initial page number by an en rule `-- ', e.g. 1203--14, i.e. the numbers `12' are not repeated.
+\end{itemize}
+
+A typical (numerical) reference list might begin
+
+\medskip
+
+\smallskip
+
+\noindent which would be obtained by typing
+
+\begin{verbatim}
+\begin{\thebibliography}{9}
+\item Strite S and Morkoc H 1992 {\it J. Vac. Sci. Technol.} B {\bf 10} 1237 
+\item Jain S C, Willander M, Narayan J and van Overstraeten R 2000 
+{\it J. Appl. Phys}. {\bf 87} 965 
+\item Nakamura S, Senoh M, Nagahama S, Iwase N, Yamada T, Matsushita T, Kiyoku H 
+and 	Sugimoto Y 1996 {\it Japan. J. Appl. Phys.} {\bf 35} L74 
+\item Akasaki I, Sota S, Sakai H, Tanaka T, Koike M and Amano H 1996 
+{\it Electron. Lett.} {\bf 32} 1105 
+\item O'Leary S K, Foutz B E, Shur M S, Bhapkar U V and Eastman L F 1998 
+{\it J. Appl. Phys.} {\bf 83} 826 
+\item Jenkins D W and Dow J D 1989 {\it Phys. Rev.} B {\bf 39} 3317 
+\end{\thebibliography}
+\end{verbatim}
+
+\begin{center}
+\begin{table}[h]
+\centering
+\caption{\label{jfonts}Font styles for a reference to a journal article.} 
+\begin{tabular}{@{}l*{15}{l}}
+\br
+Element&Style\\
+\mr
+Authors&Roman type\\
+Date&Roman type\\
+Article title (optional)&Roman type\\
+Journal title&Italic type\\
+Volume number&Bold type\\
+Page numbers&Roman type\\
+\br
+\end{tabular}
+\end{table}
+\end{center}
+
+\subsection{References to \jpcs\ articles}
+Each conference proceeding published in \jpcs\ will be a separate {\it volume}; 
+references should follow the style for conventional printed journals. For example:\vspace{6pt}
+\numrefs{1}
+\item Douglas G 2004 \textit{J. Phys.: Conf. Series} \textbf{1} 23--36
+\endnumrefs
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{References to preprints}
+For preprints there are two distinct cases:
+\renewcommand{\theenumi}{\arabic{enumi}}
+\begin{enumerate}
+\item Where the article has been published in a journal and the preprint is supplementary reference information. In this case it should be presented as:
+\medskip
+\numrefs{1}
+\item Kunze K 2003 T-duality and Penrose limits of spatially homogeneous and inhomogeneous cosmologies {\it Phys. Rev.} D {\bf 68} 063517 ({\it Preprint} gr-qc/0303038)
+\endnumrefs
+\item Where the only reference available is the preprint. In this case it should be presented as
+\medskip
+\numrefs{1}
+\item Milson R, Coley A, Pravda V and Pravdova A 2004 Alignment and algebraically special tensors {\it Preprint} gr-qc/0401010
+\endnumrefs
+\end{enumerate}
+
+\subsection{References to electronic-only journals}
+In general article numbers are given, and no page ranges, as most electronic-only journals start each article on page 1.
+
+\begin{itemize} 
+\item For {\it New Journal of Physics} (article number may have from one to three digits)
+\numrefs{1}
+\item Fischer R 2004 Bayesian group analysis of plasma-enhanced chemical vapour deposition data {\it New. J. Phys.} {\bf 6} 25 
+\endnumrefs
+\item For SISSA journals the volume is divided into monthly issues and these form part of the article number
+
+\numrefs{2}
+\item Horowitz G T and Maldacena J 2004 The black hole final state {\it J. High Energy Phys.}  	JHEP02(2004)008
+\item Bentivegna E, Bonanno A and Reuter M 2004 Confronting the IR fixed point cosmology 	with 	high-redshift observations {\it J. Cosmol. Astropart. Phys.} JCAP01(2004)001  
+\endnumrefs
+\end{itemize} 
+
+\subsection{References to books, conference proceedings and reports}
+References to books, proceedings and reports are similar to journal references, but have 
+only two changes of font (see table~\ref{book}). 
+
+\begin{table}
+\centering
+\caption{\label{book}Font styles for references to books, conference proceedings and reports.}
+\begin{tabular}{@{}l*{15}{l}}
+\br
+Element&Style\\
+\mr
+Authors&Roman type\\
+Date&Roman type\\
+Book title (optional)&Italic type\\
+Editors&Roman type\\
+Place (city, town etc) of publication&Roman type\\
+Publisher&Roman type\\
+Volume&Roman type\\
+Page numbers&Roman type\\
+\br
+\end{tabular}
+\end{table}
+
+Points to note are:
+\medskip
+\begin{itemize}
+\item Book titles are in italic and should be spelt out in full with initial capital letters for all except minor words. Words such as Proceedings, Symposium, International, Conference, Second, etc should be abbreviated to {\it Proc.}, {\it Symp.}, {\it Int.}, {\it Conf.}, {\it 2nd}, respectively, but the rest of the title should be given in full, followed by the date of the conference and the town or city where the conference was held. For Laboratory Reports the Laboratory should be spelt out wherever possible, e.g. {\it Argonne National Laboratory Report}.
+\item The volume number, for example vol 2, should be followed by the editors, if any, in a form such as `ed A J Smith and P R Jones'. Use {\it et al} if there are more than two editors. Next comes the town of publication and publisher, within brackets and separated by a colon, and finally the page numbers preceded by p if only one number is given or pp if both the initial and final numbers are given.
+\end{itemize}
+
+Examples taken from published papers:
+\medskip
+
+\numrefs{99}
+\item Kurata M 1982 {\it Numerical Analysis for Semiconductor Devices} (Lexington, MA: Heath)
+\item Selberherr S 1984 {\it Analysis and Simulation of Semiconductor Devices} (Berlin: Springer)
+\item Sze S M 1969 {\it Physics of Semiconductor Devices} (New York: Wiley-Interscience)
+\item Dorman L I 1975 {\it Variations of Galactic Cosmic Rays} (Moscow: Moscow State University Press) p 103
+\item Caplar R and Kulisic P 1973 {\it Proc. Int. Conf. on Nuclear Physics (Munich)} vol 1 (Amsterdam: 	North-Holland/American Elsevier) p 517
+\item Cheng G X 2001 {\it Raman and Brillouin Scattering-Principles and Applications} (Beijing: Scientific) 
+\item Szytula A and Leciejewicz J 1989 {\it Handbook on the Physics and Chemistry of Rare Earths} vol 12, ed K A Gschneidner Jr and L Erwin (Amsterdam: Elsevier) p 133
+\item Kuhn T 1998 {\it Density matrix theory of coherent ultrafast dynamics Theory of Transport Properties of Semiconductor Nanostructures} (Electronic Materials vol 4) ed E Sch\"oll (London: Chapman and Hall) chapter 6 pp 173--214
+\endnumrefs
+
+\section{Tables and table captions}
+Tables should be numbered serially and referred to in the text 
+by number (table 1, etc, {\bf rather than} tab. 1). Each table should be a float and be positioned within the text at the most convenient place near to where it is first mentioned in the text. It should have an 
+explanatory caption which should be as concise as possible. 
+
+\subsection{The basic table format}
+The standard form for a table is:
+\begin{verbatim}
+\begin{table}
+\caption{\label{label}Table caption.}
+\begin{center}
+\begin{tabular}{llll}
+\br
+Head 1&Head 2&Head 3&Head 4\\
+\mr
+1.1&1.2&1.3&1.4\\
+2.1&2.2&2.3&2.4\\
+\br
+\end{tabular}
+\end{center}
+\end{table}
+\end{verbatim}
+
+The above code produces table~\ref{ex}.
+
+\begin{table}[h]
+\caption{\label{ex}Table caption.}
+\begin{center}
+\begin{tabular}{llll}
+\br
+Head 1&Head 2&Head 3&Head 4\\
+\mr
+1.1&1.2&1.3&1.4\\
+2.1&2.2&2.3&2.4\\
+\br
+\end{tabular}
+\end{center}
+\end{table}
+
+Points to note are:
+\medskip
+\begin{enumerate}
+\item The caption comes before the table.
+\item The normal style is for tables to be centred in the same way as
+equations. This is accomplished
+by using \verb"\begin{center}" \dots\ \verb"\end{center}".
+
+\item The default alignment of columns should be aligned left.
+
+\item Tables should have only horizontal rules and no vertical ones. The rules at
+the top and bottom are thicker than internal rules and are set with
+\verb"\br" (bold rule). 
+The rule separating the headings from the entries is set with
+\verb"\mr" (medium rule). These commands do not need a following double backslash.
+
+\item Numbers in columns should be aligned as appropriate, usually on the decimal point;
+to help do this a control sequence \verb"\lineup" has been defined 
+which sets \verb"\0" equal to a space the size of a digit, \verb"\m"
+to be a space the width of a minus sign, and \verb"\-" to be a left
+overlapping minus sign. \verb"\-" is for use in text mode while the other
+two commands may be used in maths or text.
+(\verb"\lineup" should only be used within a table
+environment after the caption so that \verb"\-" has its normal meaning
+elsewhere.) See table~\ref{tabone} for an example of a table where
+\verb"\lineup" has been used.
+\end{enumerate}
+
+\begin{table}[h]
+\caption{\label{tabone}A simple example produced using the standard table commands 
+and $\backslash${\tt lineup} to assist in aligning columns on the 
+decimal point. The width of the 
+table and rules is set automatically by the 
+preamble.} 
+
+\begin{center}
+\lineup
+\begin{tabular}{*{7}{l}}
+\br                              
+$\0\0A$&$B$&$C$&\m$D$&\m$E$&$F$&$\0G$\cr 
+\mr
+\0\023.5&60  &0.53&$-20.2$&$-0.22$ &\01.7&\014.5\cr
+\0\039.7&\-60&0.74&$-51.9$&$-0.208$&47.2 &146\cr 
+\0123.7 &\00 &0.75&$-57.2$&\m---   &---  &---\cr 
+3241.56 &60  &0.60&$-48.1$&$-0.29$ &41   &\015\cr 
+\br
+\end{tabular}
+\end{center}
+\end{table}
+ 
+\section{Figures and figure captions}
+Figures must be included in the source code of an article at the appropriate place in the text not grouped together at the end. 
+
+Each figure should have a brief caption describing it and, if 
+necessary, interpreting the various lines and symbols on the figure. 
+As much lettering as possible should be removed from the figure itself and 
+included in the caption. If a figure has parts, these should be 
+labelled ($a$), ($b$), ($c$), etc. 
+\Tref{blobs} gives the definitions for describing symbols and lines often
+used within figure captions (more symbols are available
+when using the optional packages loading the AMS extension fonts).
+
+\begin{table}[h]
+\caption{\label{blobs}Control sequences to describe lines and symbols in figure 
+captions.}
+\begin{center}
+\begin{tabular}{lllll}
+\br
+Control sequence&Output&&Control sequence&Output\\
+\mr
+\verb"\dotted"&\dotted        &&\verb"\opencircle"&\opencircle\\
+\verb"\dashed"&\dashed        &&\verb"\opentriangle"&\opentriangle\\
+\verb"\broken"&\broken&&\verb"\opentriangledown"&\opentriangledown\\
+\verb"\longbroken"&\longbroken&&\verb"\fullsquare"&\fullsquare\\
+\verb"\chain"&\chain          &&\verb"\opensquare"&\opensquare\\
+\verb"\dashddot"&\dashddot    &&\verb"\fullcircle"&\fullcircle\\
+\verb"\full"&\full            &&\verb"\opendiamond"&\opendiamond\\
+\br
+\end{tabular}
+\end{center}
+\end{table}
+
+
+Authors should try and use the space allocated to them as economically as possible. At times it may be convenient to put two figures side by side or the caption at the side of a figure. To put figures side by side, within a figure environment, put each figure and its caption into a minipage with an appropriate width (e.g. 3in or 18pc if the figures are of equal size) and then separate the figures slightly by adding some horizontal space between the two minipages (e.g. \verb"\hspace{.2in}" or \verb"\hspace{1.5pc}". To get the caption at the side of the figure add the small horizontal space after the \verb"\includegraphics" command and then put the \verb"\caption" within a minipage of the appropriate width aligned bottom, i.e. \verb"\begin{minipage}[b]{3in}" etc (see code in this file used to generate figures 1--3).
+
+Note that it may be necessary to adjust the size of the figures (using optional arguments to \verb"\includegraphics", for instance \verb"[width=3in]") to get you article to fit within your page allowance or to obtain good page breaks.
+
+
+
+Using the graphicx package figures can be included using code such as:
+\begin{verbatim}
+\begin{figure}
+\begin{center}
+\includegraphics{file.eps}
+\end{center}
+\caption{\label{label}Figure caption}
+\end{figure}
+\end{verbatim}
+
+%\section*{References}
+%\begin{thebibliography}{9}
+ 
+%\end{thebibliography}
+%\bibliographystyle{copernicus}
+
+% Bibliography
+
+\bibliography{myLiterature}
+
+\end{document}
+
+
